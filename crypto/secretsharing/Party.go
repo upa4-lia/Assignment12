@@ -52,7 +52,7 @@ func (p *Party) CalPartial(xs []byte, xEval byte) ([]byte, error) {
 	for _, id := range xs {
 		s, ok := p.NewShares[id]
 		if !ok {
-			return nil, fmt.Errorf("missing share", id)
+			return nil, fmt.Errorf("missing share for ID %d", id)
 		}
 		shareLen = len(s)
 		break
