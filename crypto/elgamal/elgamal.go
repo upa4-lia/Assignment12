@@ -3,7 +3,6 @@ package elgamal
 import (
 	"crypto/rand"
 	"errors"
-	"fmt"
 	"math/big"
 )
 
@@ -38,14 +37,18 @@ func (eg *ElGamal) Encrypt(m, pk *big.Int) (*big.Int, *big.Int, error) {
 	if k.Cmp(big.NewInt(0)) == 0 {
 		k.Add(k, big.NewInt(1)) // 1 이상 보장
 	}
-	c1 := new(big.Int).Exp(eg.g, k, eg.p)
-	s := new(big.Int).Exp(pk, k, eg.p)
-	c2 := new(big.Int).Mul(m, s)
+	c1 := new(big.Int).Exp(eg.g, k, eg.p) // 거듭제곱 + 모듈러 연산 -> c1 = g^k mod p
+	s := new(big.Int).Exp(pk, k, eg.p)    // 공개키^r
+	c2 := new(big.Int).Mul(m, s)          // c2 = ms (m*y^r) -> 교재 내용에서의 y(공개키)
 	c2.Mod(c2, eg.p)
-	return c1, c2, nil
+	return c1, c2, nil //nil은 null과 같은 개념
 }
 
 // TODO Decrypt 개인 키를 사용하여 암호문 (c1, c2)을 복호화
 func (eg *ElGamal) Decrypt(c1, c2 *big.Int) (*big.Int, error) {
-	return nil, fmt.Errorf("not implemented")
+	s := new(big.Int).Exp(c1, eg.x, eg.p)         // s = c1^x mod p
+	inverse_s := new(big.Int).ModInverse(s, eg.p) // s^(-1) mod p
+	dec_m := new(big.Int).Mul(c2, inverse_s)      // m = c2*s^(-1)
+	dec_m.Mod(dec_m, eg.p)                        // m = c2*s^(-1) mod p
+	return dec_m, nil
 }

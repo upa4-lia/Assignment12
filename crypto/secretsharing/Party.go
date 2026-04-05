@@ -46,7 +46,27 @@ func (p *Party) SetNewShare(id byte, share []byte) error {
 // CalPartial 는 Party가 자신의 새로운 share와 다른 파티의 새로운 share를 사용하여 partial을 계산합니다.
 // TODO CalPartial을 구현하시오
 func (p *Party) CalPartial(xs []byte, xEval byte) ([]byte, error) {
-	return nil, nil
+	weights := lagrangeWeights(xs, xEval)
+
+	var shareLen int
+	for _, id := range xs {
+		s, ok := p.NewShares[id]
+		if !ok {
+			return nil, fmt.Errorf("missing share", id)
+		}
+		shareLen = len(s)
+		break
+	}
+
+	result := make([]byte, shareLen)
+	for i, id := range xs {
+		share := p.NewShares[id]
+		for j := 0; j < shareLen; j++ {
+			result[j] ^= mul(weights[i], share[j])
+		}
+	}
+
+	return result, nil
 }
 
 // NewPartyWithPartials 는 여러 파티의 partials을 집계하여 새로운 Party를 생성합니다.

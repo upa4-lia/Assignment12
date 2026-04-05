@@ -2,9 +2,10 @@ package ecdsa
 
 import (
 	"errors"
+	"math/big"
+
 	"github.com/decred/dcrd/dcrec/secp256k1/v4"
 	"github.com/ffddz/upside-homework/crypto"
-	"math/big"
 )
 
 var (
