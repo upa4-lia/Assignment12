@@ -1,10 +1,10 @@
 package mta
 
 import (
-	"fmt"
+	"math/big"
+
 	"github.com/ffddz/upside-homework/crypto"
 	"github.com/ffddz/upside-homework/crypto/ot/base"
-	"math/big"
 )
 
 // Alice MtA 프로토콜에서의 Alice, 1 out of 2 OT의 Receiver
@@ -112,5 +112,16 @@ func (bob *Bob) Step3(otBList []*big.Int) ([][]byte, [][]byte, [][]byte, [][]byt
 
 // TODO Step4 Bob으로부터 암호화된 메시지를 받아 a의 비트에 따라 복호화하고 x를 계산
 func (alice *Alice) Step4(c0List, c1List, nonceK0List, nonceK1List [][]byte) (*big.Int, error) {
-	return nil, fmt.Errorf("not implemented")
+	x := big.NewInt(0)
+	for i := 0; i < alice.rho; i++ {
+
+		decryptedM, err := alice.baseOTReceivers[i].Step4(c0List[i], nonceK0List[i], c1List[i], nonceK1List[i])
+		if err != nil {
+			return nil, err
+		}
+
+		x.Add(x, decryptedM)
+		x.Mod(x, alice.modulus)
+	}
+	return x, nil
 }

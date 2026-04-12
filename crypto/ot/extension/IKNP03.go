@@ -4,9 +4,9 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/binary"
-	"fmt"
-	"github.com/ffddz/upside-homework/crypto/ot/base"
 	"math/big"
+
+	"github.com/ffddz/upside-homework/crypto/ot/base"
 )
 
 type IKNP03Sender struct {
@@ -127,7 +127,27 @@ func (r IKNP03Receiver) Step3(BList []*big.Int) ([][]byte, [][]byte, [][]byte, [
 
 // TODO Step4 를 구현하시오
 func (s IKNP03Sender) Step4(encryptedM0List, nonce0List, encryptedM1List, nonce1List [][]byte) ([]*big.Int, []*big.Int, error) {
-	return nil, nil, fmt.Errorf("not implemented")
+	Q := make([][]int, s.k)
+	for i := 0; i < s.k; i++ {
+		qi, err := s.baseOtReceiver[i].Step4(encryptedM0List[i], nonce0List[i], encryptedM1List[i], nonce1List[i])
+		if err != nil {
+			return nil, nil, err
+		}
+		Q[i] = bigIntToArrInt(qi, s.m)
+	}
+
+	QT := transposeIntMatrix(Q)
+
+	y0List := make([]*big.Int, s.m)
+	y1List := make([]*big.Int, s.m)
+	for j := 0; j < s.m; j++ {
+		h0 := hashIndexBits(j, QT[j])
+		h1 := hashIndexBits(j, xorIntSlices(QT[j], s.s))
+		y0List[j] = new(big.Int).Xor(s.messages[j][0], h0)
+		y1List[j] = new(big.Int).Xor(s.messages[j][1], h1)
+	}
+
+	return y0List, y1List, nil
 }
 
 func (r IKNP03Receiver) Step5(y0List, y1List []*big.Int) ([]*big.Int, error) {

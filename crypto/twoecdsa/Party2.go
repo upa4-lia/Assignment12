@@ -84,5 +84,20 @@ func (p *Party2) SignStep3(otBList []*big.Int) ([][]byte, [][]byte, [][]byte, []
 
 // TODO SignStep4 k2(z+betaP) == Q1 검증 및 s2 = k_2^{-1}(h + r * x_2) + b*r 계산
 func (p *Party2) SignStep4(z *EcPoint, h *big.Int) (s2 *big.Int, err error) {
-	return nil, fmt.Errorf("not implemented")
+	n := curve.N
+	mul := func(a, b *big.Int) *big.Int { return new(big.Int).Mod(new(big.Int).Mul(a, b), n) }
+	add := func(a, b *big.Int) *big.Int { return new(big.Int).Mod(new(big.Int).Add(a, b), n) }
+
+	betaGx, betaGy := curve.ScalarBaseMult(p.beta.Bytes())
+	sumX, sumY := curve.Add(z.X, z.Y, betaGx, betaGy)
+	checkX, checkY := curve.ScalarMult(sumX, sumY, p.k2.Bytes())
+	if checkX.Cmp(p.Q1.X) != 0 || checkY.Cmp(p.Q1.Y) != 0 {
+		return nil, fmt.Errorf("verification failed: k2*(z + beta*G) != Q1")
+	}
+
+	k2Inv := new(big.Int).ModInverse(p.k2, n)
+	r := p.r.X
+	s2 = add(mul(k2Inv, add(h, mul(r, p.x2))), mul(p.beta, r))
+
+	return s2, nil
 }

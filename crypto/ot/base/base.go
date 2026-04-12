@@ -2,8 +2,9 @@ package base
 
 import (
 	"fmt"
-	"github.com/ffddz/upside-homework/crypto"
 	"math/big"
+
+	"github.com/ffddz/upside-homework/crypto"
 )
 
 type BaseOTSender struct {
@@ -48,13 +49,13 @@ func NewBaseOTReceiver(g, p *big.Int, c bool) *BaseOTReceiver {
 	}
 }
 
-// Step1
+// Step1 -> 난수 생성 및 공개키 전달
 func (s *BaseOTSender) Step1() *big.Int {
 	s.A = new(big.Int).Exp(s.g, s.a, s.p)
 	return s.A
 }
 
-// Step2
+// Step2 -> 암호화키 계산
 func (r *BaseOTReceiver) Step2(A *big.Int) (*big.Int, error) {
 	r.kr = crypto.HashBigInt(new(big.Int).Exp(A, r.b, r.p))
 
@@ -67,7 +68,7 @@ func (r *BaseOTReceiver) Step2(A *big.Int) (*big.Int, error) {
 	}
 }
 
-// Step3
+// Step3 -> 메시지 암호화 및 전송
 func (s *BaseOTSender) Step3(B *big.Int) (encM0 []byte, nonce0 []byte, encM1 []byte, nonce1 []byte, err error) {
 	k0 := crypto.HashBigInt(new(big.Int).Exp(B, s.a, s.p))
 	k1 := crypto.HashBigInt(new(big.Int).Exp(new(big.Int).Mul(B, new(big.Int).ModInverse(s.A, s.p)), s.a, s.p))
@@ -86,5 +87,18 @@ func (s *BaseOTSender) Step3(B *big.Int) (encM0 []byte, nonce0 []byte, encM1 []b
 
 // TODO Step4 암호화된 메시지를 복호화하여 반환
 func (r *BaseOTReceiver) Step4(encryptedM0, nonce0, encryptedM1, nonce1 []byte) (*big.Int, error) {
-	return nil, fmt.Errorf("not implemented")
+
+	if r.c == 0 {
+		M0, err := crypto.DecryptBigInt(r.kr, nonce0, encryptedM0)
+		if err != nil {
+			return nil, err
+		}
+		return M0, nil
+	} else {
+		M1, err := crypto.DecryptBigInt(r.kr, nonce1, encryptedM1)
+		if err != nil {
+			return nil, err
+		}
+		return M1, nil
+	}
 }
